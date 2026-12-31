@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "2.0",
+  "id": "eth-flow-turn",
+  "name": "ETH flow turn",
+  "description": "Buy a local reversal in money flow during a persistent three-day rise.",
+  "instruments": [{ "ref": "eth", "marketKey": "bx-market:v2/SIM/ETHUSDT" }],
+  "candleSeriesDefinitions": [
+    { "ref": "hourly", "instrument": "eth", "step": 1, "aggregation": "hour", "priceType": "last", "source": "provider" }
+  ],
+  "nodes": [
+    { "id": "ethBars", "type": "data.bars", "params": { "candleSeries": "hourly" } },
+    { "id": "trend", "type": "ind.linreg", "params": { "period": 72 } },
+    { "id": "rising", "type": "cond.compare", "params": { "op": "gt", "value": "0" } },
+    { "id": "orderly", "type": "cond.compare", "params": { "op": "gte", "value": "0.40" } },
+    { "id": "pulse", "type": "ind.mfi", "params": { "period": 6 } },
+    { "id": "context", "type": "ind.mfi", "params": { "period": 18 } },
+    { "id": "pullback", "type": "cond.compare", "params": { "op": "lt", "value": "50" } },
+    { "id": "turn", "type": "cond.cross", "params": { "direction": "above", "confirm": "barClose" } },
+    { "id": "enter", "type": "cond.all" },
+    { "id": "buy", "type": "act.order", "params": {
+      "side": "buy", "orderType": "market", "onlyWhenFlat": true,
+      "sizing": { "mode": "fixed", "value": "0.25" }
+    } },
+    { "id": "volatility", "type": "ind.atr", "params": { "period": 24 } },
+    { "id": "guard", "type": "risk.exit", "params": {
+      "stop": { "anchor": "entry", "offset": { "unit": "atr", "value": "2" } },
+      "target": { "unit": "r", "value": "2" },
+      "timeStopBars": 36
+    } }
+  ],
+  "edges": [
+    { "from": "ethBars:bars", "to": "trend:bars" },
+    { "from": "trend:slope", "to": "rising:a" },
+    { "from": "trend:rSquared", "to": "orderly:a" },
+    { "from": "ethBars:bars", "to": "pulse:bars" },
+    { "from": "ethBars:bars", "to": "context:bars" },
+    { "from": "context:value", "to": "pullback:a" },
+    { "from": "pulse:value", "to": "turn:value" },
+    { "from": "context:value", "to": "turn:reference" },
+    { "from": "rising:out", "to": "enter:a" },
+    { "from": "orderly:out", "to": "enter:b" },
+    { "from": "pullback:out", "to": "enter:c" },
+    { "from": "turn:out", "to": "enter:d" },
+    { "from": "enter:out", "to": "buy:trigger" },
+    { "from": "ethBars:bars", "to": "volatility:bars" },
+    { "from": "volatility:value", "to": "guard:atr" },
+    { "from": "buy:position", "to": "guard:position" }
+  ],
+  "repeat": { "enabled": true }
+}

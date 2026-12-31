@@ -1,0 +1,17 @@
+{
+  "engine": { "runId": "eth-flow-turn-2025", "tradingRuntime": { "moduleHostId": "REPLAY-001" } },
+  "venues": [
+    { "venue": "SIM", "accountType": "cash", "startingBalances": ["10000 USDT"], "barVolumeShare": 0.10 }
+  ],
+  "data": [
+    { "catalogPath": "./flow-turn-catalog", "dataKind": "bars", "candleSeries": "bx-candle:v2/SIM/ETHUSDT/hour/1/last/provider" }
+  ],
+  "strategies": [
+    {
+      "providerId": "bytex.document",
+      "name": "ETH flow turn",
+      "payload": { "documentPath": "examples/community/rahulsamant37-flow-turn/strategy.json", "strategyId": "FlowTurn-001" }
+    }
+  ],
+  "outputDirectory": "./reports"
+}
